@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChatHome } from "./components/ChatHome";
 import { ChatShell } from "./components/ChatShell";
-import { SidebarChat } from "./data/sidebarChats";
+import type { SidebarChat } from "./types/chat";
 import { PreviewMode } from "./types/ui";
 
 function App() {

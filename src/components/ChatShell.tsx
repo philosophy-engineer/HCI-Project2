@@ -1,8 +1,8 @@
 import { ReactNode } from "react";
 import { Sidebar } from "./Sidebar";
 import { TopControls } from "./TopControls";
-import { SidebarChat } from "../data/sidebarChats";
-import { PreviewMode } from "../types/ui";
+import type { SidebarChat } from "../types/chat";
+import type { PreviewMode } from "../types/ui";
 
 interface ChatShellProps {
   children: ReactNode;

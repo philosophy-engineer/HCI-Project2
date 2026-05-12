@@ -1,5 +1,5 @@
 import { Moon, ScrollText, Sun, FileText } from "lucide-react";
-import { PreviewMode } from "../types/ui";
+import type { PreviewMode } from "../types/ui";
 
 interface TopControlsProps {
   theme: "light" | "dark";

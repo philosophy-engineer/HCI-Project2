@@ -1,5 +1,6 @@
 import { ClipboardCheck, Edit3, MessageSquare } from "lucide-react";
-import { sidebarChats, SidebarChat } from "../data/sidebarChats";
+import { sidebarChats } from "../data/sidebarChats";
+import type { SidebarChat } from "../types/chat";
 
 interface SidebarProps {
   selectedChatId?: string;
