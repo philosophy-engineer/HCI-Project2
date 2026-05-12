@@ -467,6 +467,11 @@ textarea {
   padding: 0;
 }
 
+.markdown-response .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 .primary-button {
   border: 0;
   border-radius: 10px;

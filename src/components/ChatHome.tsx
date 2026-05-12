@@ -1,8 +1,11 @@
 import ReactMarkdown from "react-markdown";
+import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import { PromptComposer } from "./PromptComposer";
 import type { SidebarChat } from "../types/chat";
 import type { PreviewMode } from "../types/ui";
+import { normalizeChatMarkdown } from "../utils/markdownMath";
 
 interface ChatHomeProps {
   previewMode: PreviewMode;
@@ -24,7 +27,9 @@ export function ChatHome({ previewMode, selectedChat }: ChatHomeProps) {
                   <p>{message.content}</p>
                 ) : (
                   <div className="markdown-response">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+                    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                      {normalizeChatMarkdown(message.content)}
+                    </ReactMarkdown>
                   </div>
                 )}
               </div>
