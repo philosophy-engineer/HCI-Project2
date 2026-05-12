@@ -124,6 +124,8 @@ textarea {
 .top-icon-button,
 .mode-toggle button,
 .composer-send-button,
+.assistant-action-button,
+.jump-streaming-button,
 .primary-button {
   cursor: pointer;
 }
@@ -305,10 +307,44 @@ textarea {
   margin: 0 auto;
 }
 
+.streaming-center-buffer {
+  width: 100%;
+  pointer-events: none;
+}
+
 .conversation-composer {
   flex: 0 0 auto;
   background: var(--app-bg);
   padding: 10px 24px 24px;
+}
+
+.jump-streaming-wrapper {
+  width: min(100%, 780px);
+  margin: 0 auto 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.jump-streaming-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-bg) 90%, transparent);
+  color: var(--text-main);
+  padding: 7px 12px;
+  font-size: 0.86rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.jump-streaming-button:hover {
+  background: var(--panel-soft);
+}
+
+.jump-streaming-button:active {
+  transform: translateY(1px);
 }
 
 .conversation-composer .composer {
@@ -352,6 +388,11 @@ textarea {
   color: var(--button-text);
 }
 
+.composer-send-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .sample-chat,
 .chat-task {
   margin: 0 auto;
@@ -377,6 +418,35 @@ textarea {
 
 .assistant-message {
   color: var(--text-main);
+}
+
+.assistant-action-group {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  transition: opacity 0.18s ease;
+}
+
+.assistant-action-button {
+  display: inline-flex;
+  height: 30px;
+  width: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  transition: all 0.18s ease;
+}
+
+.assistant-action-button:hover {
+  background: var(--panel-soft);
+  color: var(--text-main);
+}
+
+.assistant-action-button:active {
+  transform: translateY(1px);
 }
 
 .markdown-response {
@@ -470,6 +540,12 @@ textarea {
 .markdown-response .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+.streaming-tail-anchor {
+  display: block;
+  width: 1px;
+  height: 1px;
 }
 
 .primary-button {
