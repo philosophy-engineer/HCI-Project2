@@ -308,6 +308,15 @@ textarea {
   background: var(--app-bg);
 }
 
+.conversation-content-area {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
 .conversation-scroll {
   min-height: 0;
   flex: 1;
@@ -607,10 +616,14 @@ textarea {
 }
 
 .jump-streaming-wrapper {
-  width: min(100%, 780px);
-  margin: 0 auto 10px;
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 16px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 20;
 }
 
 .jump-streaming-button {
@@ -625,6 +638,7 @@ textarea {
   font-size: 0.86rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
   transition: background 0.18s ease, transform 0.18s ease;
+  pointer-events: auto;
 }
 
 .jump-streaming-button:hover {
@@ -914,6 +928,12 @@ textarea {
 
   .page-mode-stage {
     padding: 4px 12px 10px;
+  }
+
+  .jump-streaming-wrapper {
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
   }
 
   .page-mode-layout {

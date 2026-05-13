@@ -662,32 +662,32 @@ export function ChatHome({ previewMode, selectedChat }: ChatHomeProps) {
     return (
       <>
         <div className={`chat-conversation ${previewMode === "page" ? "chat-conversation-page" : ""}`}>
-          {previewMode === "scroll" ? (
-            <ScrollConversationView
-              selectedChatId={selectedChat.id}
-              renderedMessages={renderedMessages}
-              isStreaming={isStreaming}
-              streamingBottomBuffer={streamingBottomBuffer}
-              conversationScrollRef={conversationScrollRef}
-              streamingTailRef={streamingTailRef}
-              registerAssistantMessageRef={registerAssistantMessageRef}
-              onAssistantAction={handleAssistantActionClick}
-              onScrollVisibilityCheck={updateStreamingVisibility}
-              onStreamingResize={updateStreamingBottomBuffer}
-            />
-          ) : (
-            <PageConversationView
-              documentPages={documentPages}
-              measurementBlocks={paginationBlocks}
-              pageIndex={pageIndex}
-              pageDirection={pageDirection}
-              onNavigatePage={navigateToPage}
-              onAssistantAction={handleAssistantActionClick}
-              onPaginationMetricsChange={handlePaginationMetricsChange}
-            />
-          )}
+          <div className="conversation-content-area">
+            {previewMode === "scroll" ? (
+              <ScrollConversationView
+                selectedChatId={selectedChat.id}
+                renderedMessages={renderedMessages}
+                isStreaming={isStreaming}
+                streamingBottomBuffer={streamingBottomBuffer}
+                conversationScrollRef={conversationScrollRef}
+                streamingTailRef={streamingTailRef}
+                registerAssistantMessageRef={registerAssistantMessageRef}
+                onAssistantAction={handleAssistantActionClick}
+                onScrollVisibilityCheck={updateStreamingVisibility}
+                onStreamingResize={updateStreamingBottomBuffer}
+              />
+            ) : (
+              <PageConversationView
+                documentPages={documentPages}
+                measurementBlocks={paginationBlocks}
+                pageIndex={pageIndex}
+                pageDirection={pageDirection}
+                onNavigatePage={navigateToPage}
+                onAssistantAction={handleAssistantActionClick}
+                onPaginationMetricsChange={handlePaginationMetricsChange}
+              />
+            )}
 
-          <div className="conversation-composer">
             {showJumpToStreaming && !(previewMode === "scroll" && isAutoCentering) ? (
               <div className="jump-streaming-wrapper">
                 <button type="button" className="jump-streaming-button" onClick={handleJumpToStreaming}>
@@ -696,6 +696,9 @@ export function ChatHome({ previewMode, selectedChat }: ChatHomeProps) {
                 </button>
               </div>
             ) : null}
+          </div>
+
+          <div className="conversation-composer">
             <PromptComposer
               placeholder="HCI 연구 프로토타입에 메시지 보내기"
               onSubmitPrompt={handleSubmitPrompt}
