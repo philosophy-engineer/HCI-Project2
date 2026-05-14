@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Copy, Ellipsis, FolderDown, RefreshCw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
@@ -9,10 +9,10 @@ import { normalizeChatMarkdown } from "../../utils/markdownMath";
 
 const PAGE_WHEEL_DEBOUNCE_MS = 260;
 const PAGE_CONTENT_HEIGHT_SAFETY_PX = 12;
+const DEFAULT_THUMBNAIL_PAPER_RATIO = 140 / 188;
 
 interface DocumentBlockViewProps {
   block: DocumentBlock;
-  compact?: boolean;
 }
 
 type PageRenderItem =
@@ -55,31 +55,16 @@ function AssistantActionGroup({ onAction }: { onAction: () => void }) {
 
 function DocumentBlockView({
   block,
-  compact = false,
 }: DocumentBlockViewProps) {
-  if (block.role === "user") {
-    return (
-      <div className={`chat-message user-message document-user-message ${compact ? "compact" : ""}`}>
-        <p>{block.content}</p>
-      </div>
-    );
+  if (block.role !== "user") {
+    return null;
   }
 
-  const assistantContent = compact && block.content.length > 360 ? `${block.content.slice(0, 360)}…` : block.content;
-
-  if (compact) {
-    return (
-      <section className="document-assistant-block compact">
-        <div className="markdown-response">
-          <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-            {normalizeChatMarkdown(assistantContent)}
-          </ReactMarkdown>
-        </div>
-      </section>
-    );
-  }
-
-  return null;
+  return (
+    <div className="chat-message user-message document-user-message">
+      <p>{block.content}</p>
+    </div>
+  );
 }
 
 function AssistantGroupView({
@@ -137,6 +122,41 @@ function MeasurementAssistantGroupView({ blocks }: { blocks: DocumentBlock[] }) 
   );
 }
 
+function buildPageRenderItems(page?: DocumentPage) {
+  if (!page) {
+    return [] as PageRenderItem[];
+  }
+
+  const items: PageRenderItem[] = [];
+  let assistantGroup: DocumentBlock[] = [];
+
+  const flushAssistantGroup = () => {
+    if (!assistantGroup.length) {
+      return;
+    }
+    items.push({ kind: "assistant", blocks: assistantGroup });
+    assistantGroup = [];
+  };
+
+  page.blocks.forEach((block) => {
+    if (block.role === "assistant") {
+      if (!assistantGroup.length || assistantGroup[0].sourceMessageIndex === block.sourceMessageIndex) {
+        assistantGroup.push(block);
+      } else {
+        flushAssistantGroup();
+        assistantGroup.push(block);
+      }
+      return;
+    }
+
+    flushAssistantGroup();
+    items.push({ kind: "user", block });
+  });
+
+  flushAssistantGroup();
+  return items;
+}
+
 export function PageConversationView({
   documentPages,
   measurementBlocks,
@@ -149,9 +169,20 @@ export function PageConversationView({
   const pageViewportRef = useRef<HTMLDivElement | null>(null);
   const pageSheetRef = useRef<HTMLDivElement | null>(null);
   const pageSheetContentRef = useRef<HTMLDivElement | null>(null);
+  const pageThumbnailListRef = useRef<HTMLDivElement | null>(null);
+  const pageThumbnailRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
   const measurementRootRef = useRef<HTMLDivElement | null>(null);
   const measurementSignatureRef = useRef("");
   const lastWheelNavigationAtRef = useRef(0);
+  const [thumbnailPaperRatio, setThumbnailPaperRatio] = useState(DEFAULT_THUMBNAIL_PAPER_RATIO);
+  const [thumbnailScale, setThumbnailScale] = useState(1);
+  const [thumbnailCanvasSize, setThumbnailCanvasSize] = useState({ width: 1, height: 1 });
+  const [thumbnailCanvasPadding, setThumbnailCanvasPadding] = useState({
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  });
   const currentPage = documentPages[pageIndex];
   const measurementAssistantGroups = useMemo(() => {
     const groups = new Map<number, DocumentBlock[]>();
@@ -180,40 +211,7 @@ export function PageConversationView({
 
     return new Set(lastByMessageIndex.values());
   }, [documentPages]);
-  const pageRenderItems = useMemo(() => {
-    if (!currentPage) {
-      return [] as PageRenderItem[];
-    }
-
-    const items: PageRenderItem[] = [];
-    let assistantGroup: DocumentBlock[] = [];
-
-    const flushAssistantGroup = () => {
-      if (!assistantGroup.length) {
-        return;
-      }
-      items.push({ kind: "assistant", blocks: assistantGroup });
-      assistantGroup = [];
-    };
-
-    currentPage.blocks.forEach((block) => {
-      if (block.role === "assistant") {
-        if (!assistantGroup.length || assistantGroup[0].sourceMessageIndex === block.sourceMessageIndex) {
-          assistantGroup.push(block);
-        } else {
-          flushAssistantGroup();
-          assistantGroup.push(block);
-        }
-        return;
-      }
-
-      flushAssistantGroup();
-      items.push({ kind: "user", block });
-    });
-
-    flushAssistantGroup();
-    return items;
-  }, [currentPage]);
+  const pageRenderItems = useMemo(() => buildPageRenderItems(currentPage), [currentPage]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -334,6 +332,125 @@ export function PageConversationView({
     };
   }, [measurementBlocks, measurementAssistantGroups, onPaginationMetricsChange, pageIndex]);
 
+  useEffect(() => {
+    const mainSheet = pageSheetRef.current;
+    const thumbnailList = pageThumbnailListRef.current;
+    if (!mainSheet || !thumbnailList) {
+      return;
+    }
+
+    const updateThumbnailScale = () => {
+      const mainRect = mainSheet.getBoundingClientRect();
+      const sampleThumbnailContent = thumbnailList.querySelector<HTMLElement>(".page-thumbnail-content");
+
+      if (!sampleThumbnailContent || mainRect.width <= 0 || mainRect.height <= 0) {
+        return;
+      }
+
+      const thumbnailRect = sampleThumbnailContent.getBoundingClientRect();
+      if (thumbnailRect.width <= 0 || thumbnailRect.height <= 0) {
+        return;
+      }
+
+      setThumbnailCanvasSize((previous) => {
+        const nextWidth = Math.ceil(mainRect.width);
+        const nextHeight = Math.ceil(mainRect.height);
+        if (previous.width === nextWidth && previous.height === nextHeight) {
+          return previous;
+        }
+        return { width: nextWidth, height: nextHeight };
+      });
+
+      const mainSheetStyles = window.getComputedStyle(mainSheet);
+      const nextPadding = {
+        top: Math.max(0, Number.parseFloat(mainSheetStyles.paddingTop || "0")),
+        right: Math.max(0, Number.parseFloat(mainSheetStyles.paddingRight || "0")),
+        bottom: Math.max(0, Number.parseFloat(mainSheetStyles.paddingBottom || "0")),
+        left: Math.max(0, Number.parseFloat(mainSheetStyles.paddingLeft || "0")),
+      };
+      setThumbnailCanvasPadding((previous) => {
+        const isSame =
+          Math.abs(previous.top - nextPadding.top) < 0.1 &&
+          Math.abs(previous.right - nextPadding.right) < 0.1 &&
+          Math.abs(previous.bottom - nextPadding.bottom) < 0.1 &&
+          Math.abs(previous.left - nextPadding.left) < 0.1;
+        if (isSame) {
+          return previous;
+        }
+        return nextPadding;
+      });
+
+      const nextScale = Math.min(thumbnailRect.width / mainRect.width, thumbnailRect.height / mainRect.height);
+      setThumbnailScale((previous) => {
+        if (Math.abs(previous - nextScale) < 0.001) {
+          return previous;
+        }
+        return nextScale;
+      });
+    };
+
+    updateThumbnailScale();
+    const resizeObserver = new ResizeObserver(() => {
+      window.requestAnimationFrame(updateThumbnailScale);
+    });
+    resizeObserver.observe(mainSheet);
+    resizeObserver.observe(thumbnailList);
+
+    const sampleThumbnailContent = thumbnailList.querySelector<HTMLElement>(".page-thumbnail-content");
+    if (sampleThumbnailContent) {
+      resizeObserver.observe(sampleThumbnailContent);
+    }
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [documentPages.length, pageIndex]);
+
+  useEffect(() => {
+    const sheet = pageSheetRef.current;
+    if (!sheet) {
+      return;
+    }
+
+    const updatePaperRatio = () => {
+      const rect = sheet.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        return;
+      }
+
+      const nextRatio = rect.width / rect.height;
+      setThumbnailPaperRatio((previous) => {
+        if (Math.abs(previous - nextRatio) < 0.001) {
+          return previous;
+        }
+        return nextRatio;
+      });
+    };
+
+    updatePaperRatio();
+    const resizeObserver = new ResizeObserver(() => {
+      window.requestAnimationFrame(updatePaperRatio);
+    });
+    resizeObserver.observe(sheet);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    const activeThumbnail = pageThumbnailRefs.current.get(pageIndex);
+    if (!activeThumbnail) {
+      return;
+    }
+
+    activeThumbnail.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+      behavior: "auto",
+    });
+  }, [pageIndex, documentPages.length]);
+
   return (
     <div className="page-mode-stage">
       <div className="page-mode-layout">
@@ -373,8 +490,12 @@ export function PageConversationView({
           </div>
         </div>
 
-        <aside className="page-thumbnail-panel" aria-label="페이지 썸네일">
-          <div className="page-thumbnail-list">
+        <aside
+          className="page-thumbnail-panel"
+          aria-label="페이지 썸네일"
+          style={{ "--thumbnail-paper-ratio": `${thumbnailPaperRatio}` } as CSSProperties}
+        >
+          <div className="page-thumbnail-list" ref={pageThumbnailListRef}>
             {documentPages.map((page, index) => (
               <button
                 type="button"
@@ -383,12 +504,48 @@ export function PageConversationView({
                 onClick={() => onNavigatePage(index)}
                 aria-label={`Page ${index + 1}`}
                 aria-current={index === pageIndex ? "page" : undefined}
+                ref={(node) => {
+                  if (node) {
+                    pageThumbnailRefs.current.set(index, node);
+                    return;
+                  }
+
+                  pageThumbnailRefs.current.delete(index);
+                }}
               >
                 <div className="page-thumbnail-sheet">
                   <div className="page-thumbnail-content">
-                    {page.blocks.map((block) => (
-                      <DocumentBlockView key={`${page.id}-${block.id}`} block={block} compact />
-                    ))}
+                    <div
+                      className="page-thumbnail-scale-root"
+                      style={
+                        {
+                          "--thumbnail-scale": `${thumbnailScale}`,
+                          "--thumbnail-canvas-width": `${thumbnailCanvasSize.width}`,
+                          "--thumbnail-canvas-height": `${thumbnailCanvasSize.height}`,
+                          "--thumbnail-canvas-padding-top": `${thumbnailCanvasPadding.top}`,
+                          "--thumbnail-canvas-padding-right": `${thumbnailCanvasPadding.right}`,
+                          "--thumbnail-canvas-padding-bottom": `${thumbnailCanvasPadding.bottom}`,
+                          "--thumbnail-canvas-padding-left": `${thumbnailCanvasPadding.left}`,
+                        } as CSSProperties
+                      }
+                    >
+                      <div className="page-thumbnail-canvas">
+                        <div className="page-sheet-content">
+                          {buildPageRenderItems(page).map((item) => {
+                            if (item.kind === "user") {
+                              return <DocumentBlockView key={`${page.id}-${item.block.id}`} block={item.block} />;
+                            }
+
+                            return (
+                              <AssistantGroupView
+                                key={`${page.id}-${item.blocks.map((block) => block.id).join("-")}`}
+                                blocks={item.blocks}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
                 <span className="page-thumbnail-number">{index + 1}</span>

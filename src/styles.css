@@ -343,7 +343,7 @@ textarea {
 
 .page-mode-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 188px;
+  grid-template-columns: minmax(0, 1fr) 214px;
   gap: 14px;
   height: 100%;
 }
@@ -460,44 +460,8 @@ textarea {
   border-color: color-mix(in srgb, var(--page-sheet-border) 82%, transparent);
 }
 
-.document-user-message.compact,
-.document-assistant-block.compact {
-  margin-bottom: 6px;
-}
-
-.document-user-message.compact {
-  max-width: 100%;
-  margin-left: 0;
-  padding: 6px 8px;
-  border-radius: 6px;
-}
-
-.document-user-message.compact p {
-  font-size: 0.56rem;
-  line-height: 1.25;
-}
-
-.document-assistant-block.compact {
-  font-size: 0.56rem;
-  line-height: 1.25;
-}
-
-.document-assistant-block.compact .markdown-response {
-  font-size: 0.56rem;
-  line-height: 1.25;
-}
-
-.document-assistant-block.compact .markdown-response h2,
-.document-assistant-block.compact .markdown-response h3,
-.document-assistant-block.compact .markdown-response pre,
-.document-assistant-block.compact .markdown-response table,
-.document-assistant-block.compact .markdown-response ul,
-.document-assistant-block.compact .markdown-response ol {
-  margin-top: 0.28rem;
-  margin-bottom: 0.28rem;
-}
-
 .page-thumbnail-panel {
+  --thumbnail-paper-ratio: 0.7446808511;
   border: 1px solid color-mix(in srgb, var(--page-sheet-border) 65%, transparent);
   border-radius: 12px;
   background: color-mix(in srgb, var(--panel-bg) 92%, transparent);
@@ -524,6 +488,14 @@ textarea {
   align-content: start;
   gap: 10px;
   padding: 4px 3px;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.page-thumbnail-list::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .page-thumbnail-item {
@@ -533,11 +505,13 @@ textarea {
   display: grid;
   gap: 5px;
   justify-items: center;
+  text-align: left;
 }
 
 .page-thumbnail-sheet {
-  width: 140px;
-  height: 188px;
+  width: min(100%, 162px);
+  aspect-ratio: var(--thumbnail-paper-ratio);
+  box-sizing: border-box;
   border-radius: 6px;
   border: 1px solid color-mix(in srgb, var(--page-sheet-border) 80%, transparent);
   background: var(--page-sheet-bg);
@@ -548,6 +522,28 @@ textarea {
 
 .page-thumbnail-content {
   height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.page-thumbnail-scale-root {
+  width: calc(var(--thumbnail-canvas-width) * 1px);
+  height: calc(var(--thumbnail-canvas-height) * 1px);
+  transform: scale(var(--thumbnail-scale));
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.page-thumbnail-canvas {
+  width: calc(var(--thumbnail-canvas-width) * 1px);
+  height: calc(var(--thumbnail-canvas-height) * 1px);
+  box-sizing: border-box;
+  background: var(--page-sheet-bg);
+  color: var(--page-sheet-text);
+  padding: calc(var(--thumbnail-canvas-padding-top) * 1px)
+    calc(var(--thumbnail-canvas-padding-right) * 1px)
+    calc(var(--thumbnail-canvas-padding-bottom) * 1px)
+    calc(var(--thumbnail-canvas-padding-left) * 1px);
   overflow: hidden;
 }
 
